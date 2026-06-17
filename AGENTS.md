@@ -27,6 +27,8 @@ order-service is an order management REST API built with Python 3.11+, FastAPI 0
 
 Data flows through three layers: **API routes** (src/api/) receive HTTP requests, validate input via **schemas** (src/schemas/), and delegate to **services** (src/services/) which contain business logic and data storage. Routes return Pydantic response models directly.
 
+A `/health` endpoint is defined directly in `src/main.py` for liveness checks.
+
 ## Build and Run
 
 ```bash
@@ -106,8 +108,6 @@ Each source file starts with a module docstring, followed by imports, then modul
 
 - `pyproject.toml` — dependency versions and tool configuration are project-wide settings; coordinate changes carefully
 - `.gitignore` — shared ignore rules
-- `__pycache__/` — Python bytecode cache (generated, not committed)
-- `.pytest_cache/` — pytest cache (generated)
 
 ## Common Tasks
 
@@ -119,14 +119,15 @@ Each source file starts with a module docstring, followed by imports, then modul
    - Template: `src/schemas/orders.py`
 
 2. Create service file `src/services/product_service.py`:
-   - Define `ProductService` class with `__init__`, `create`, `get`, `list_all` methods
+   - Define `ProductService` class with `__init__`, `create`, `get`, `list_all`, and any state-change methods (e.g., `cancel`)
    - Add `logger = structlog.get_logger()` at module level
+   - State-change methods return `None` when the resource is not found
    - Template: `src/services/order_service.py`
 
 3. Create route file `src/api/products.py`:
    - Create `router = APIRouter()`
    - Instantiate `service = ProductService()`
-   - Add route handlers: `POST /`, `GET /{id}`, `GET /`
+   - Add route handlers: `POST /`, `GET /{id}`, `GET /`, and `PATCH /{id}/<action>` for state changes
    - Raise `HTTPException(404)` when service returns `None`
    - Template: `src/api/orders.py`
 
