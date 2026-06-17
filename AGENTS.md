@@ -9,21 +9,29 @@ order-service is an order management REST API built with Python 3.11+, FastAPI 0
 ```
 .
 ├── src/                    # Application source code
+│   ├── __init__.py
 │   ├── main.py             # FastAPI app instantiation and router registration
 │   ├── api/                # Route handlers (one file per resource)
+│   │   ├── __init__.py
 │   │   ├── orders.py
 │   │   └── users.py
 │   ├── schemas/            # Pydantic request/response models (one file per resource)
+│   │   ├── __init__.py
 │   │   ├── orders.py
 │   │   └── users.py
 │   └── services/           # Business logic classes (one file per resource)
+│       ├── __init__.py
 │       ├── order_service.py
 │       └── user_service.py
-├── tests/                  # Test suite
+├── tests/                  # Test suite (only orders covered currently)
+│   ├── __init__.py
 │   └── test_orders.py
+├── .gitignore
 ├── pyproject.toml          # Project metadata, dependencies, tool config
 └── README.md
 ```
+
+Every directory under `src/` and `tests/` contains an `__init__.py` to mark it as a Python package. New directories must include one.
 
 Data flows through three layers: **API routes** (src/api/) receive HTTP requests, validate input via **schemas** (src/schemas/), and delegate to **services** (src/services/) which contain business logic and data storage. Routes return Pydantic response models directly.
 
@@ -67,6 +75,7 @@ pip install build && python -m build
 - Router instances: always named `router`
 - Service instances in route files: always named `service`
 - Pydantic models: `<Resource>Create` for input, `<Resource>Response` for output
+- Service files: `<resource>_service.py` (with `_service` suffix); API and schema files: `<resource>.py` (no suffix)
 
 ### Imports
 
@@ -79,11 +88,17 @@ pip install build && python -m build
 - Use `dict | None` union syntax (Python 3.10+ style), not `Optional` for new code (existing code uses `Optional` in Pydantic models for compatibility).
 - Use `list[T]` not `List[T]`.
 
+### Style
+
+- Line length: 100 characters (enforced by ruff, configured in `pyproject.toml`).
+- Target Python version for linting: 3.11.
+
 ### Error Handling
 
 - Raise `fastapi.HTTPException` in route handlers for client errors (404, 400, etc.).
 - Services return `None` for not-found cases; the route handler translates to HTTP 404.
 - No try/except blocks around internal logic — let FastAPI handle unexpected errors.
+- Route handlers are synchronous (`def`, not `async def`) since all current logic is CPU-bound and in-memory. Use `async def` only if the handler needs to `await` an I/O call.
 
 ### Logging
 
